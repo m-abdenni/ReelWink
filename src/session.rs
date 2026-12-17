@@ -10,7 +10,7 @@ use std::{
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 pub type Frame = Arc<Mutex<Option<Vec<u8>>>>;
-pub const SIZE: [usize; 2] = [640, 360];
+pub const SIZE: [usize; 2] = [1280, 720];
 #[derive(Clone)]
 pub struct Settings {
     pub folder: String,
@@ -58,10 +58,10 @@ fn graph(spec: &str, s: &Settings, record: bool) -> String {
     let (fps, h, fmt) = if record {
         (s.fps, s.height, "yuv420p")
     } else {
-        (10, 360, "rgb24")
+        (15, SIZE[1] as u32, "rgb24")
     };
     let w = h * 16 / 9;
-    format!("gfxcapture={spec}:capture_cursor={}:max_framerate={fps},hwdownload,format=bgra,scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,format={fmt}[p]",s.cursor as u8)
+    format!("gfxcapture={spec}:capture_cursor={}:max_framerate={fps},hwdownload,format=bgra,scale={w}:{h}:flags=lanczos:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,format={fmt}[p]",s.cursor as u8)
 }
 impl Session {
     pub fn ended(&mut self) -> bool {
@@ -131,7 +131,7 @@ impl Session {
                 "-i",
                 "pipe:0",
                 "-filter_complex",
-                "[0:v]split=2[v][thumb];[thumb]fps=6,scale=640:360,format=rgb24[p]",
+                "[0:v]split=2[v][thumb];[thumb]fps=10,scale=1280:720:flags=lanczos,format=rgb24[p]",
                 "-map",
                 "[v]",
                 "-c:v",
@@ -406,43 +406,46 @@ mod tests {
                 desktop: false,
                 gain: [1., 1.],
             };
-            let cap = Session::start(&source, &settings, true).unwrap();
-            let mut msg = std::mem::zeroed();
-            let mut seen = false;
-            for i in 0..100 {
-                let text: Vec<u16> = format!("FrameHarbor test {i}\0").encode_utf16().collect();
-                if i < 50 {
-                    SetWindowTextW(h, text.as_ptr());
+            for recording in [false, true] {
+                let cap = Session::start(&source, &settings, recording).unwrap();
+                let mut msg = std::mem::zeroed();
+                let mut seen = false;
+                for i in 0..100 {
+                    let text: Vec<u16> = format!("FrameHarbor test {i}\0").encode_utf16().collect();
+                    if i < 50 {
+                        SetWindowTextW(h, text.as_ptr());
+                    }
+                    use windows_sys::Win32::Graphics::Gdi::*;
+                    let dc = GetDC(h);
+                    if i < 50 {
+                        PatBlt(dc, 0, 0, 640, 360, WHITENESS);
+                        PatBlt(dc, i * 8, 50, 40, 40, BLACKNESS);
+                    }
+                    ReleaseDC(h, dc);
+                    while PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
+                        TranslateMessage(&msg);
+                        DispatchMessageW(&msg);
+                    }
+                    if let Some(frame) = cap.frame.lock().unwrap().take() {
+                        seen |= frame.iter().any(|b| *b > 80)
+                    }
+                    thread::sleep(std::time::Duration::from_millis(40));
                 }
-                use windows_sys::Win32::Graphics::Gdi::*;
-                let dc = GetDC(h);
-                if i < 50 {
-                    PatBlt(dc, 0, 0, 640, 360, WHITENESS);
-                    PatBlt(dc, i * 8, 50, 40, 40, BLACKNESS);
+                println!("seen {seen}");
+                let job = cap.finish();
+                while !job.is_finished() {
+                    while PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
+                        TranslateMessage(&msg);
+                        DispatchMessageW(&msg);
+                    }
+                    thread::sleep(std::time::Duration::from_millis(40));
                 }
-                ReleaseDC(h, dc);
-                while PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
-                    TranslateMessage(&msg);
-                    DispatchMessageW(&msg);
-                }
-                if let Some(frame) = cap.frame.lock().unwrap().take() {
-                    seen |= frame.iter().any(|b| *b > 80)
-                }
-                thread::sleep(std::time::Duration::from_millis(40));
+                let result = job.join().unwrap();
+
+                println!("{}", result.unwrap());
+                assert!(seen, "No visible pixels in preview");
             }
-            println!("seen {seen}");
-            let job = cap.finish();
-            while !job.is_finished() {
-                while PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
-                    TranslateMessage(&msg);
-                    DispatchMessageW(&msg);
-                }
-                thread::sleep(std::time::Duration::from_millis(40));
-            }
-            let result = job.join().unwrap();
             DestroyWindow(h);
-            println!("{}", result.unwrap());
-            assert!(seen, "No visible pixels in preview");
         }
     }
 }

@@ -7,11 +7,17 @@
 On 64-bit Windows 11, double-click **dist/FrameHarbor.msi** from a local build. The unsigned installer creates desktop and Start menu shortcuts for your account. No separate FFmpeg install is needed. Remove it through Windows Settings → Apps → Installed apps. Uninstall this version before installing another local build of 0.1.0.
 
 1. Open the meeting in its own restored window. Choose **Windows**, search for the meeting title, and select the meeting. Use **Refresh** if it just opened. **Displays** captures everything visible on a monitor.
-2. Click **Preview**. Cover the meeting with another app and check that the preview still shows the meeting. Use **Start recording** directly from preview, or **End preview** to change settings first.
+2. Preview starts on selection. Click the eye to hide or show it. Click the picture or Expand to enlarge it. Show sources restores the list. Check the picture with the meeting behind another window.
 3. Set resolution, frame rate, quality, cursor visibility and audio. For slides, try **720p · 15 fps · Balanced**. Desktop captures **all audio on the default playback device**, including alerts. Match the Teams speaker device to Windows. Microphone capture is optional.
 4. Choose a folder and click **Start recording**. Watch the meters. Stop and wait for **Saved** before closing. Play a short test before an important call.
 
 The default location is `%USERPROFILE%\Videos\FrameHarbor`. Only record with permission. Keep the meeting restored, even when covered. Minimized windows, protected video, remote desktops and GPU drivers may cause frozen or black frames. If needed, try Teams in a separate browser window. The recorder cannot bypass capture protection.
+
+## Keyboard shortcuts
+
+Open **Settings** to assign F1 through F11 or Off. F10 starts or stops recording the selected source. F9 toggles preview without stopping a recording. These global keys are reserved while FrameHarbor is running. Choose Off if another app needs them. Close the settings panel before using shortcuts. Bindings are saved in `%LOCALAPPDATA%\FrameHarbor\shortcuts.txt`. An unavailable key is reported in the header.
+
+The preview uses 1280 × 720 with Lanczos scaling, up to 15 fps before recording and 10 fps during recording. Output resolution and frame rate are independent of the preview.
 
 ## Inside the recorder
 

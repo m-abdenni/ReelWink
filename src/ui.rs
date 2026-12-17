@@ -40,6 +40,20 @@ pub fn theme(ctx: &Context) {
     for kind in [egui::TextStyle::Body, egui::TextStyle::Button] {
         s.text_styles.insert(kind, FontId::proportional(14.));
     }
+    for w in [
+        &mut s.visuals.widgets.inactive,
+        &mut s.visuals.widgets.hovered,
+        &mut s.visuals.widgets.active,
+        &mut s.visuals.widgets.open,
+    ] {
+        w.corner_radius = egui::CornerRadius::same(8);
+    }
+    s.visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(58, 76, 91);
+    s.visuals.widgets.active.weak_bg_fill = ACTIVE;
+    s.visuals.window_fill = PANEL;
+    s.visuals.window_corner_radius = egui::CornerRadius::same(12);
+    s.visuals.window_stroke = Stroke::new(1.0_f32, Color32::from_rgb(62, 80, 99));
+    s.spacing.window_margin = egui::Margin::same(20);
     ctx.set_style(s)
 }
 fn heading(ui: &mut Ui, title: &str) {
@@ -55,7 +69,7 @@ fn choices<T: Copy + PartialEq>(ui: &mut Ui, label: &str, val: &mut T, options: 
             let mut b = Button::new(RichText::new(t).color(if on { MINT } else { INK }))
                 .min_size(vec2(width, 30.));
             if on {
-                b = b.fill(ACTIVE).stroke(Stroke::new(1.0_f32, MINT));
+                b = b.fill(ACTIVE).stroke(Stroke::NONE);
             }
             if ui.add(b).clicked() {
                 *val = v
@@ -279,6 +293,9 @@ impl Studio {
     pub(super) fn render(&mut self, ctx: &Context, busy: bool) {
         let rec = self.session.as_ref().is_some_and(|s| s.recording);
         let preview = self.session.is_some() && !rec;
+        let mut eye_clicked = false;
+        let old_cursor = self.settings.cursor;
+        let before = self.selected.map(|i| self.sources[i].handle);
         let saving = self.finishing.is_some();
         let t = self
             .session
@@ -304,6 +321,17 @@ impl Studio {
                 ui.horizontal(|ui| {
                     ui.image((logo.id(), vec2(34., 34.)));
                     ui.label(RichText::new("FrameHarbor").size(21.).strong());
+                    ui.separator();
+                    if ui
+                        .button("Settings")
+                        .on_hover_text("Configure keyboard shortcuts")
+                        .clicked()
+                    {
+                        self.keys.open = true;
+                    }
+                    if !self.keys.note.is_empty() {
+                        ui.colored_label(CORAL, &self.keys.note);
+                    }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.label(
                             RichText::new(format!(
@@ -350,10 +378,10 @@ impl Studio {
                         let primary =
                             Button::new(RichText::new(title).size(16.).strong().color(EDIT))
                                 .fill(if rec { CORAL } else { MINT })
-                                .min_size(vec2(185., 42.));
+                                .min_size(vec2(194., 42.));
                         let button = ui.add_enabled(!saving && self.selected.is_some(), primary);
                         if !saving {
-                            let center = button.rect.left_center() + vec2(23., 0.);
+                            let center = button.rect.left_center() + vec2(27., 0.);
                             if rec {
                                 ui.painter().rect_filled(
                                     Rect::from_center_size(center, vec2(11., 11.)),
@@ -365,29 +393,14 @@ impl Studio {
                             }
                         }
                         if button.clicked() {
-                            if rec {
-                                self.stop()
-                            } else if preview {
-                                self.queued = true;
-                                self.stop()
-                            } else {
-                                self.start(true)
-                            }
+                            self.toggle_record();
                         }
-                        if !rec
-                            && ui
-                                .add_enabled(
-                                    !saving && self.selected.is_some(),
-                                    Button::new(if preview { "End preview" } else { "Preview" })
-                                        .min_size(vec2(112., 42.)),
-                                )
-                                .clicked()
-                        {
-                            if preview {
-                                self.stop()
-                            } else {
-                                self.start(false)
-                            }
+                        if self.keys.current[0] != 0 {
+                            ui.label(
+                                RichText::new(keys::name(self.keys.current[0]))
+                                    .monospace()
+                                    .color(MUTED),
+                            );
                         }
                         ui.add_space(12.);
                         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
@@ -407,7 +420,7 @@ impl Studio {
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical()
                     .id_salt("settings-scroll")
-                    .show(ui, |ui| self.controls(ui, busy));
+                    .show(ui, |ui| self.controls(ui, rec || saving));
             });
         egui::CentralPanel::default()
             .frame(Frame::new().fill(BG).inner_margin(14))
@@ -418,6 +431,54 @@ impl Studio {
                     .unwrap_or("Preview");
                 ui.horizontal(|ui| {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if preview
+                            && self.texture.is_some()
+                            && ui
+                                .button(if self.expanded {
+                                    "Show sources"
+                                } else {
+                                    "Expand"
+                                })
+                                .clicked()
+                        {
+                            self.expanded = !self.expanded;
+                        }
+                        let visible = self.show_preview;
+                        let response = ui.add_enabled(
+                            !saving,
+                            Button::new("").min_size(vec2(44., 30.)).fill(if visible {
+                                ACTIVE
+                            } else {
+                                Color32::from_rgb(47, 57, 72)
+                            }),
+                        );
+                        let center = response.rect.center();
+                        let ink = if visible { MINT } else { INK };
+                        let path = (0..=32)
+                            .map(|i| {
+                                let a = i as f32 * std::f32::consts::TAU / 32.;
+                                center + vec2(10. * a.cos(), 6. * a.sin() * a.sin().abs())
+                            })
+                            .collect();
+                        ui.painter()
+                            .add(egui::Shape::closed_line(path, Stroke::new(1.6_f32, ink)));
+                        ui.painter().circle_filled(center, 3., ink);
+                        if !visible {
+                            ui.painter().line_segment(
+                                [center - vec2(9., 8.), center + vec2(9., 8.)],
+                                Stroke::new(2.0_f32, ink),
+                            );
+                        }
+                        let mut tip = if visible {
+                            "Hide preview"
+                        } else {
+                            "Show preview"
+                        }
+                        .to_owned();
+                        if self.keys.current[1] != 0 {
+                            tip += &format!("  ({})", keys::name(self.keys.current[1]));
+                        }
+                        eye_clicked = response.on_hover_text(tip).clicked();
                         ui.colored_label(
                             MUTED,
                             format!(
@@ -435,12 +496,12 @@ impl Studio {
                     });
                 });
                 let w = ui.available_width();
-                let h = if busy {
+                let h = if rec || saving || self.expanded {
                     ui.available_height()
                 } else {
                     (ui.available_height() - 183.).min(w * 9. / 16.).max(130.)
                 };
-                let (r, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+                let (r, area) = ui.allocate_exact_size(vec2(w, h), Sense::click());
                 let p = ui.painter();
                 p.rect_filled(r, 8., EDIT);
                 let c = r.center();
@@ -476,10 +537,22 @@ impl Studio {
                     );
                     let (a, b) = if saving {
                         ("Finishing capture", "Please keep FrameHarbor open.")
+                    } else if !self.show_preview && self.selected.is_some() {
+                        (
+                            "Preview hidden",
+                            if rec {
+                                "Recording continues."
+                            } else {
+                                "Use the eye button to show the source."
+                            },
+                        )
                     } else if busy {
                         ("Waiting for video", "Keep the source window restored.")
                     } else if self.selected.is_some() {
-                        ("Source selected", "Preview the picture or start recording.")
+                        (
+                            "Source selected",
+                            "Use the eye button to restart the preview.",
+                        )
                     } else {
                         ("Choose a source", "Select a window or display below.")
                     };
@@ -498,11 +571,31 @@ impl Studio {
                         MUTED,
                     );
                 }
-                if !busy {
+                if preview
+                    && self.texture.is_some()
+                    && area
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(if self.expanded {
+                            "Show sources"
+                        } else {
+                            "Expand preview"
+                        })
+                        .clicked()
+                {
+                    self.expanded = !self.expanded;
+                }
+                if !rec && !saving && !self.expanded {
                     ui.add_space(7.);
                     self.picker(ui);
                 }
             });
+        if eye_clicked {
+            self.toggle_preview();
+        } else if before != self.selected.map(|i| self.sources[i].handle)
+            || old_cursor != self.settings.cursor
+        {
+            self.sync_preview();
+        }
     }
 }
 #[test]
