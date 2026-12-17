@@ -1,0 +1,15 @@
+[package]
+name = "frameharbor"
+version = "0.1.0"
+edition = "2021"
+authors = ["Mohamed Ait Abdenni <seulmoi00@gmail.com>"]
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+cpal = "0.15"
+windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi"] }
+
+[profile.release]
+opt-level = 2
+strip = true
+

@@ -1,0 +1,62 @@
+# FrameHarbor
+
+**A native Windows recorder for presentations and multitasking.** Choose a meeting window, check the preview, and keep working in other apps. FrameHarbor uses Rust, egui, Windows Graphics Capture, WASAPI and a local FFmpeg process. It saves MP4 files locally.
+
+## Get started
+
+On 64-bit Windows 11, double-click **dist/FrameHarbor.msi** from a local build. The unsigned installer creates desktop and Start menu shortcuts for your account. No separate FFmpeg install is needed. Remove it through Windows Settings → Apps → Installed apps. Uninstall this version before installing another local build of 0.1.0.
+
+1. Open the meeting in its own restored window. Click **Refresh** and select the **WINDOW** entry for the meeting. **SCREEN** records everything visible on a display.
+2. Click **Preview video**. Cover the meeting with another app and check that the preview still shows the meeting. Stop the preview.
+3. Set resolution, frame rate, quality, cursor visibility and audio. For slides, try **720p · 15 fps · Balanced**. Desktop captures **all audio on the default playback device**, including alerts. Match the Teams speaker device to Windows. Microphone capture is optional.
+4. Choose a folder and click **Start recording**. Watch the meters. Stop and wait for **Saved** before closing. Play a short test before an important call.
+
+The default location is `%USERPROFILE%\Videos\FrameHarbor`. Only record with permission. Keep the meeting restored, even when covered. Minimized windows, protected video, remote desktops and GPU drivers may cause frozen or black frames. If needed, try Teams in a separate browser window. The recorder cannot bypass capture protection.
+
+## Inside the recorder
+
+| Module | Responsibility |
+| --- | --- |
+| `src/main.rs` | Native studio UI, source selection, controls, preview and status |
+| `src/source.rs` | Win32 enumeration and native window or display handles |
+| `src/session.rs` | Capture, independent video clock, H.264 encoding and MP4 finalization |
+| `src/audio.rs` | Default WASAPI loopback and microphone inputs, meters and silence padding |
+
+The capture worker supplies the latest frame. A separate Rust clock repeats it when slides are still. The encoder writes H.264 to an intermediate MKV while audio writers store signed 16-bit PCM beside it. Stop mixes audio to AAC and copies the video into MP4 without another video encode. Leave room for both video files and temporary audio (about 690 MB/hour for each 48 kHz stereo track). If finalization fails, check the output folder for intermediate files and logs. These can contain private material.
+
+**Scope of 0.1.0.** Single-source recording at 720p, 1080p or 1440p and 15, 30 or 60 fps. Actual throughput depends on CPU and GPU. Preview is lower resolution. Settings and gain are selected before recording. This version has no scene composition, webcam overlays, streaming, pause, global hotkeys or per-application audio isolation.
+
+## Build from source
+
+Use PowerShell 7 on Windows x64, Git, Rust stable with the `x86_64-pc-windows-gnu` target, a compatible MinGW linker, and Windows Installer COM and MakeCab. The local build used Rust 1.100.1, LLVM MinGW 20250613 and [Gyan FFmpeg 9.1 essentials](https://www.gyan.dev/ffmpeg/builds/). The FFmpeg build must support gfxcapture with hwnd and hmonitor, libx264 and AAC.
+
+On this development machine the ignored `.tools` folder contains the toolchain. From the repository root run
+
+```powershell
+. .\dev.ps1
+$ff = (Resolve-Path .\.tools\ffmpeg-9.1-essentials_build).Path
+cargo test --locked --release --target x86_64-pc-windows-gnu
+.\smoke.ps1 -FFmpegRoot $ff
+.\package.ps1 -FFmpegRoot $ff
+```
+
+For a fresh clone, install [Rust](https://rustup.rs/) and MinGW-w64 GCC on PATH, run `rustup target add x86_64-pc-windows-gnu`, skip dev.ps1 and set `$ff` to the extracted FFmpeg folder containing bin, LICENSE and README.txt. Alternatively use [LLVM MinGW](https://github.com/mstorsjo/llvm-mingw/releases/tag/20250613) under .tools/mingw64 with project-local Rust under .tools/cargo and .tools/rustup as configured in dev.ps1. Docker is optional and unused.
+
+Packaging produces `dist/FrameHarbor.msi` and a runnable folder with both executables. Keep ffmpeg.exe beside frameharbor.exe. The repository excludes tools, recordings under target, and compiled artifacts.
+
+### Live capture regression test
+
+The smoke script uses generated tones and video. The following separate test opens its own temporary window, draws motion followed by a still image, records only that window with audio disabled and saves a sample under target/smoke.
+
+```powershell
+$build = cargo test --release --target x86_64-pc-windows-gnu --no-run --message-format=json |
+  ForEach-Object { $_ | ConvertFrom-Json } |
+  Where-Object { $_.executable -and $_.profile.test } | Select-Object -Last 1
+Copy-Item "$ff\bin\ffmpeg.exe" (Split-Path $build.executable) -Force
+cargo test --release --target x86_64-pc-windows-gnu own_window -- --ignored --nocapture
+```
+
+## Third-party software
+
+FFmpeg runs as a separate executable. The local MSI includes the vendor's GPLv3 license and build details as COPYING.txt and FFmpeg.txt. See the [FFmpeg source revision](https://github.com/FFmpeg/FFmpeg/commit/74e4393595). Before distributing binary installers, review the redistribution and corresponding-source requirements for the exact build and dependencies. No third-party executables are committed.
+
