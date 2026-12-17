@@ -1,5 +1,5 @@
 fn main() {
-    println!("cargo:rerun-if-changed=assets/frameharbor.ico");
+    println!("cargo:rerun-if-changed=assets/reelwink.ico");
     println!("cargo:rerun-if-changed=assets/icon.rc");
     let obj = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("icon.o");
     let status = std::process::Command::new("windres")

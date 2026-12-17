@@ -302,9 +302,8 @@ impl Studio {
             .as_ref()
             .map_or(0, |s| s.started.elapsed().as_secs());
         let logo = self.logo.get_or_insert_with(|| {
-            let icon =
-                eframe::icon_data::from_png_bytes(include_bytes!("../assets/frameharbor.png"))
-                    .unwrap();
+            let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/reelwink.png"))
+                .unwrap();
             ctx.load_texture(
                 "brand",
                 egui::ColorImage::from_rgba_unmultiplied([256, 256], &icon.rgba),
@@ -320,7 +319,7 @@ impl Studio {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.image((logo.id(), vec2(34., 34.)));
-                    ui.label(RichText::new("FrameHarbor").size(21.).strong());
+                    ui.label(RichText::new("ReelWink").size(21.).strong());
                     ui.separator();
                     if ui
                         .button("Settings")
@@ -536,7 +535,7 @@ impl Studio {
                         Stroke::new(2.0_f32, MINT),
                     );
                     let (a, b) = if saving {
-                        ("Finishing capture", "Please keep FrameHarbor open.")
+                        ("Finishing capture", "Please keep ReelWink open.")
                     } else if !self.show_preview && self.selected.is_some() {
                         (
                             "Preview hidden",

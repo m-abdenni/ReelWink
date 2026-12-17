@@ -81,7 +81,7 @@ impl Session {
         }
         fs::create_dir_all(&dir).map_err(err)?;
         let base = dir.join(format!(
-            "FrameHarbor-{}",
+            "ReelWink-{}",
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
@@ -371,7 +371,7 @@ mod tests {
     fn own_window() {
         unsafe {
             let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
-            let label: Vec<u16> = "FrameHarbor capture test\0".encode_utf16().collect();
+            let label: Vec<u16> = "ReelWink capture test\0".encode_utf16().collect();
             let h = CreateWindowExW(
                 0,
                 class.as_ptr(),
@@ -411,7 +411,7 @@ mod tests {
                 let mut msg = std::mem::zeroed();
                 let mut seen = false;
                 for i in 0..100 {
-                    let text: Vec<u16> = format!("FrameHarbor test {i}\0").encode_utf16().collect();
+                    let text: Vec<u16> = format!("ReelWink test {i}\0").encode_utf16().collect();
                     if i < 50 {
                         SetWindowTextW(h, text.as_ptr());
                     }

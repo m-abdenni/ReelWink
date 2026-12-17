@@ -736,15 +736,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "frameharbor"
-version = "0.1.0"
-dependencies = [
- "cpal",
- "eframe",
- "windows-sys 0.59.0",
-]
-
-[[package]]
 name = "futures-core"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1893,6 +1884,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
 dependencies = [
  "bitflags 2.13.2",
+]
+
+[[package]]
+name = "reelwink"
+version = "0.1.0"
+dependencies = [
+ "cpal",
+ "eframe",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

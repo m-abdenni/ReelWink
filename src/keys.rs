@@ -5,7 +5,7 @@ use windows_sys::Win32::UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}
 const DEFAULT: [u32; 2] = [10, 9];
 fn file() -> PathBuf {
     PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default())
-        .join("FrameHarbor")
+        .join("ReelWink")
         .join("shortcuts.txt")
 }
 fn parse(text: &str) -> Option<[u32; 2]> {
@@ -96,7 +96,7 @@ impl Keys {
  ui.set_width(365.);
  ui.spacing_mut().item_spacing.y=12.;
  ui.label(RichText::new("Keyboard shortcuts").size(19.).strong());
- ui.label("These keys work across apps while FrameHarbor is open. Choose Off to release a key.");
+ ui.label("These keys work across apps while ReelWink is open. Choose Off to release a key.");
  for(i,label)in ["Start / stop recording","Show / hide preview"].into_iter().enumerate(){
  ui.horizontal(|ui|{
  ui.label(label);

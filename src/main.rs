@@ -29,7 +29,7 @@ impl Studio {
     fn new(ctx: egui::Context) -> Self {
         let folder = PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default())
             .join("Videos")
-            .join("FrameHarbor");
+            .join("ReelWink");
         Self {
             keys: keys::Keys::new(ctx),
             show_preview: true,
@@ -203,11 +203,11 @@ impl eframe::App for Studio {
 }
 fn main() -> eframe::Result {
     eframe::run_native(
-        "FrameHarbor",
+        "ReelWink",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
                 .with_icon(
-                    eframe::icon_data::from_png_bytes(include_bytes!("../assets/frameharbor.png"))
+                    eframe::icon_data::from_png_bytes(include_bytes!("../assets/reelwink.png"))
                         .expect("embedded icon"),
                 )
                 .with_inner_size([1050., 660.])
