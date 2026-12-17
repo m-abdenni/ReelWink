@@ -59,4 +59,3 @@ cargo test --release --target x86_64-pc-windows-gnu own_window -- --ignored --no
 ## Third-party software
 
 FFmpeg runs as a separate executable. The local MSI includes the vendor's GPLv3 license and build details as COPYING.txt and FFmpeg.txt. See the [FFmpeg source revision](https://github.com/FFmpeg/FFmpeg/commit/74e4393595). Before distributing binary installers, review the redistribution and corresponding-source requirements for the exact build and dependencies. No third-party executables are committed.
-

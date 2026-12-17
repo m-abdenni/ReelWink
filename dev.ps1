@@ -11,4 +11,3 @@ if (!(Test-Path "$lib\libgcc_eh.a")) {
 if (!(Test-Path "$lib\libgcc.a")) {
  Copy-Item "$llvm\lib\clang\20\lib\windows\libclang_rt.builtins-x86_64.a" "$lib\libgcc.a"
 }
-

@@ -18,5 +18,3 @@ try {
  if ($media.streams.codec_name -notcontains 'h264' -or $media.streams.codec_name -notcontains 'aac' -or [Math]::Abs([double]$media.format.duration - 2) -gt 0.1) {throw 'Invalid media'}
  $media.streams | Select-Object codec_name,width,height,duration
 } finally {Pop-Location}
-
-
