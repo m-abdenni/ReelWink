@@ -6,8 +6,8 @@
 
 On 64-bit Windows 11, double-click **dist/FrameHarbor.msi** from a local build. The unsigned installer creates desktop and Start menu shortcuts for your account. No separate FFmpeg install is needed. Remove it through Windows Settings → Apps → Installed apps. Uninstall this version before installing another local build of 0.1.0.
 
-1. Open the meeting in its own restored window. Click **Refresh** and select the **WINDOW** entry for the meeting. **SCREEN** records everything visible on a display.
-2. Click **Preview video**. Cover the meeting with another app and check that the preview still shows the meeting. Stop the preview.
+1. Open the meeting in its own restored window. Choose **Windows**, search for the meeting title, and select the meeting. Use **Refresh** if it just opened. **Displays** captures everything visible on a monitor.
+2. Click **Preview**. Cover the meeting with another app and check that the preview still shows the meeting. Use **Start recording** directly from preview, or **End preview** to change settings first.
 3. Set resolution, frame rate, quality, cursor visibility and audio. For slides, try **720p · 15 fps · Balanced**. Desktop captures **all audio on the default playback device**, including alerts. Match the Teams speaker device to Windows. Microphone capture is optional.
 4. Choose a folder and click **Start recording**. Watch the meters. Stop and wait for **Saved** before closing. Play a short test before an important call.
 
@@ -17,7 +17,8 @@ The default location is `%USERPROFILE%\Videos\FrameHarbor`. Only record with per
 
 | Module | Responsibility |
 | --- | --- |
-| `src/main.rs` | Native studio UI, source selection, controls, preview and status |
+| `src/main.rs` | Session lifecycle and preview-to-record transitions |
+| `src/ui.rs` | Studio layout, source search, audio meters and recording controls |
 | `src/source.rs` | Win32 enumeration and native window or display handles |
 | `src/session.rs` | Capture, independent video clock, H.264 encoding and MP4 finalization |
 | `src/audio.rs` | Default WASAPI loopback and microphone inputs, meters and silence padding |
