@@ -310,6 +310,10 @@ fn main() -> eframe::Result {
         "FrameHarbor",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
+                .with_icon(
+                    eframe::icon_data::from_png_bytes(include_bytes!("../assets/frameharbor.png"))
+                        .expect("embedded icon"),
+                )
                 .with_inner_size([1060., 730.])
                 .with_min_inner_size([830., 650.]),
             ..Default::default()

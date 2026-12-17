@@ -77,5 +77,13 @@ try {
  $summary.Property(14)=200
  $summary.Property(15)=10
  $summary.Persist()
+ Invoke-MsiSql 'CREATE TABLE `Icon` (`Name` CHAR(72) NOT NULL, `Data` OBJECT NOT NULL PRIMARY KEY `Name`)'
+ $icon=$engine.CreateRecord(1)
+ $icon.SetStream(1,"$PSScriptRoot\assets\frameharbor.ico")
+ $iconView=$db.OpenView("INSERT INTO ``Icon`` (``Name``,``Data``) VALUES ('FrameHarbor.ico', ?)")
+ $iconView.Execute($icon)
+ $iconView.Close()
+ Invoke-MsiSql "INSERT INTO Property (Property,Value) VALUES ('ARPPRODUCTICON','FrameHarbor.ico')"
  $db.Commit()
 } finally {Set-Location $PSScriptRoot}
+
