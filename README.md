@@ -8,6 +8,11 @@
 
 **A native Windows recorder for presentations and multitasking.** Choose a meeting window, check the preview, and keep working in other apps. ReelWink uses Rust, egui, Windows Graphics Capture, WASAPI and a local FFmpeg process. It saves MP4 files locally.
 
+> [!NOTE]
+> **ReelWink is still experimental.** More updates, bug fixes, and improvements are coming soon.
+>
+> Found a bug or have an idea for a new feature? Open an issue in this repository. Suggestions about the app, documentation, and setup are all welcome!
+
 ## Get started
 
 On 64-bit Windows 11, double-click **ReelWink.msi** in the repository root. The unsigned installer creates desktop and Start menu shortcuts for your account. No separate FFmpeg install is needed. Remove it through Windows Settings → Apps → Installed apps. Uninstall this version before installing another local build of 0.1.0.
